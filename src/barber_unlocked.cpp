@@ -1,5 +1,6 @@
 // Barber Unlocked 1.0.0 - a VISE plugin for GTA VI 1.0.2.1 (story mode).
-//  1. Every barber sells all the styles the game has for that kind of barber, signature styles included.
+//  1. Every barber sells all the styles the game has for that kind of barber, signature styles and
+//     Lucia's make-up included. Every nail salon sells all the nail styles nail salons have.
 //  2. Jason can be clean-shaven: the "Smart Stubble" tile draws no beard, and is named "Shaves".
 // It adds no items and loads no NPC styles.
 //
@@ -26,7 +27,7 @@ namespace {
 struct Ctx { uint64_t* args; uint64_t* result; int32_t arg_count, reserved; };
 using Handler = void (*)(Ctx*);
 
-constexpr uint32_t kJasonBarber = 0x50D3744Eu, kLuciaBarber = 0x1546FB62u;
+constexpr uint32_t kJasonBarber = 0x50D3744Eu, kLuciaBarber = 0x1546FB62u, kNailSalon = 0x817A7937u;
 constexpr uint32_t kSourceRva = 0x03E8E090u; // ITEMDATABASE::_ITEMDATABASE_IS_SOURCE_LIST_ITEM
 constexpr uint64_t kSourceHash = 0xD790C2F4B1F419C5ull;
 constexpr uint32_t kShaveItem = 0x96D6A1F0u, kShaveKit = 0x6527AF78u; // Smart Stubble and its one part
@@ -43,6 +44,7 @@ uintptr_t g_base = 0;
 Handler g_orig = nullptr;
 std::atomic<uint32_t> g_opened{0};
 std::atomic<uint32_t> g_last{0};
+std::atomic<uint32_t> g_nails_asked{0}, g_nails_opened{0};
 
 void say(vise_log_level_t level, const char* text)
 {
@@ -67,10 +69,11 @@ template <size_t N> bool in(const uint32_t (&list)[N], uint32_t v) { return std:
 
 } // namespace
 
-// True when `item` is a style of the kind of barber `list` stands for.
+// True when `item` is a style of the kind of shop `list` stands for.
 static bool sells(uint32_t item, uint32_t list)
 {
-    return (list == kJasonBarber && in(kJason, item)) || (list == kLuciaBarber && in(kLucia, item));
+    return (list == kJasonBarber && in(kJason, item)) || (list == kLuciaBarber && in(kLucia, item)) ||
+           (list == kNailSalon && in(kNails, item));
 }
 
 // A beard part's record: +0 part, +4 base part, +8 / +0xC number of pieces, +0x10 pieces, +0x18 category.
@@ -93,11 +96,19 @@ namespace {
 void detour(Ctx* c)
 {
     g_orig(c);
-    if (c->arg_count < 2 || !c->args || !c->result || (c->result[0] & 0xFF))
+    if (c->arg_count < 2 || !c->args || !c->result)
         return;
-    const uint32_t item = static_cast<uint32_t>(c->args[0]);
-    if (sells(item, static_cast<uint32_t>(c->args[1]))) {
+    const uint32_t item = static_cast<uint32_t>(c->args[0]), list = static_cast<uint32_t>(c->args[1]);
+    if (list == kNailSalon)
+        g_nails_asked.fetch_add(1, std::memory_order_relaxed);
+    if (c->result[0] & 0xFF)
+        return;
+    if (sells(item, list)) {
         c->result[0] = 1;
+        if (list == kNailSalon) {
+            g_nails_opened.fetch_add(1, std::memory_order_relaxed);
+            return;
+        }
         g_last.store(item, std::memory_order_relaxed);
         g_opened.fetch_add(1, std::memory_order_relaxed);
     }
@@ -188,7 +199,7 @@ void install()
     if (st == MH_OK)
         st = MH_EnableHook(reinterpret_cast<void*>(at));
     say(st == MH_OK ? VISE_LOG_INFO : VISE_LOG_WARN,
-        st == MH_OK ? "every barber sells every style" : "hook failed: signature styles stay as they are");
+        st == MH_OK ? "every barber and nail salon sells every style" : "hook failed: signature styles stay as they are");
 }
 
 void work()
@@ -235,6 +246,17 @@ void work()
         say(VISE_LOG_INFO, t);
         told = opened;
         next_log = now + 10000;
+    }
+    static uint32_t nails_told = 0;
+    static uint64_t next_nails = 0;
+    const uint32_t asked = g_nails_asked.load(std::memory_order_relaxed);
+    if (asked != nails_told && now >= next_nails) {
+        char t[120];
+        std::snprintf(t, sizeof t, "nail salon: %u checks so far, %u opened", asked,
+                      g_nails_opened.load(std::memory_order_relaxed));
+        say(VISE_LOG_INFO, t);
+        nails_told = asked;
+        next_nails = now + 10000;
     }
 }
 

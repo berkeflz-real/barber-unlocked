@@ -37,6 +37,11 @@ extern "C" __declspec(dllexport) int run_tests() { std::setvbuf(stdout, nullptr,
     vise_plugin_info_v1 info{}; CHECK(vise_plugin_init(&H, &info) == VISE_OK); g_fn(nullptr, 0.03);
     auto ask = [&](uint32_t item, uint32_t list) { uint64_t ar[5] = {item, list}, r[4] = {7}; Ctx c{ar, r, 5, 0}; ((Handler)(img + kSourceRva))(&c); return (r[0] & 0xFF) != 0; };
     CHECK(ask(kShaveItem, kJasonBarber)); CHECK(ask(0x04BCFEF3, kJasonBarber)); CHECK(ask(0x00186F21, kLuciaBarber));
+    CHECK(ask(0xD7286217, kLuciaBarber) && ask(0x747A2E80, kLuciaBarber)); // Lucia's make-up
+    CHECK(ask(0x0356053F, kNailSalon) && ask(0xFE6BFB6B, kNailSalon));     // nails, first and last of the list
+    CHECK(!ask(0x007D4C62, kNailSalon));    // nails no shop sells stay closed
+    CHECK(!ask(0x0356053F, kLuciaBarber) && !ask(0x04BCFEF3, kNailSalon)); // nails only in the nail salon
+    CHECK(g_nails_asked.load() == 4 && g_nails_opened.load() == 2);
     CHECK(!ask(0x04BCFEF3, kLuciaBarber));  // Jason's beard is not sold to Lucia
     CHECK(!ask(0x04BCFEF3, 0x5552F91C));    // the tattoo shop is unchanged
     CHECK(!ask(0x12345678, kJasonBarber));  // unknown items are unchanged
