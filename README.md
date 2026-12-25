@@ -26,7 +26,6 @@ To remove it, delete the file.
 - A faint shadow stays on Jason's face: it is part of his skin texture.
 - *Smart Stubble* itself is not available while the plugin is installed.
 - The game saves the shave as its own *Smart Stubble*, so without the plugin Jason has that stubble again.
-- Nail salons are new in this version and have not been checked in the game yet.
 - Not checked yet: whether the shave looks right straight after loading a save. Please report it if it does not.
 - Do not use it together with **ExtendedShops**, which changes the same shop code.
 - Story mode only. Back up your saves before you try any mod.
@@ -37,7 +36,7 @@ Problems? Open an issue and attach `vise.log`. The plugin's lines start with `ba
 
 GTA VI hikâye modu için küçük bir VISE eklentisi:
 
-1. **Her berber bütün stilleri satar**, imza stilleri ve Lucia'nın makyajları dahil. Tırnak salonları da bütün tırnak stillerini satar (oyunda henüz denenmedi).
+1. **Her berber bütün stilleri satar**, imza stilleri ve Lucia'nın makyajları dahil. Tırnak salonları da bütün tırnak stillerini satar.
 2. **Jason temiz tıraş olabilir.** Berberde sakal menüsünün **Standart** sekmesindeki "Bakımlı Kirli Sakal" kutucuğu "**Tıraşlar**" olur ve sakalı tamamen alır. Küçük resmi eski haliyle kalır.
 
 Kurulum: oyun kapalıyken `barber_unlocked.asi` dosyasını VISE'nin `plugins` klasörüne kopyala. Kaldırmak için dosyayı sil. ExtendedShops ile birlikte kullanma.
